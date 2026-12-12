@@ -1,0 +1,8 @@
+# Docker environment variables
+/srcs/.env
+
+# Docker secrets
+/secrets/
+
+# Project File
+inception.pdf
