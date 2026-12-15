@@ -15,7 +15,7 @@ RUN mkdir -p /run/php /var/www/html
 RUN curl -fsSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /usr/local/bin/wp \
 	&& chmod +x /usr/local/bin/wp
 
-RUN curl -fsSL https://wordpress.org/latest.tar.gz | tar -xz -C /tmp \
+RUN curl -fsSL https://wordpress.org/wordpress-6.7.2.tar.gz | tar -xz -C /tmp \
 	&& cp -a /tmp/wordpress/. /var/www/html/ \
 	&& rm -rf /tmp/wordpress
 

@@ -10,60 +10,54 @@ read_secret() {
 	tr -d '\r\n' < "$secret_file"
 }
 
-required_vars="WORDPRESS_DB_HOST WORDPRESS_DB_NAME WORDPRESS_DB_USER WORDPRESS_DB_PASSWORD_FILE WP_DOMAIN WP_TITLE WP_ADMIN_USER WP_ADMIN_EMAIL WP_USER WP_USER_EMAIL WP_ADMIN_PASSWORD_FILE WP_USER_PASSWORD_FILE"
-for var in $required_vars; do
-	eval "value=\${$var:-}"
-	if [ -z "$value" ]; then
-		echo "$var must be set" >&2
+if [ -z "${MYSQL_DATABASE:-}" ] || [ -z "${MYSQL_USER:-}" ]; then
+	echo "MYSQL_DATABASE and MYSQL_USER must be set" >&2
+	exit 1
+fi
+
+if [ -z "${MYSQL_PASSWORD_FILE:-}" ] || [ -z "${MYSQL_ROOT_PASSWORD_FILE:-}" ]; then
+	echo "MYSQL_PASSWORD_FILE and MYSQL_ROOT_PASSWORD_FILE must be set" >&2
+	exit 1
+fi
+
+case "${MYSQL_DATABASE}${MYSQL_USER}" in
+	*[!A-Za-z0-9_]*)
+		echo "MYSQL_DATABASE and MYSQL_USER may contain only letters, numbers, and underscores" >&2
 		exit 1
-	fi
-done
+		;;
+esac
 
-DB_PASSWORD="$(read_secret "$WORDPRESS_DB_PASSWORD_FILE")"
-WP_ADMIN_PASSWORD="$(read_secret "$WP_ADMIN_PASSWORD_FILE")"
-WP_USER_PASSWORD="$(read_secret "$WP_USER_PASSWORD_FILE")"
-
-DB_HOST="$WORDPRESS_DB_HOST"
-DB_PORT="3306"
-if printf "%s" "$WORDPRESS_DB_HOST" | grep -q ':'; then
-	DB_HOST="${WORDPRESS_DB_HOST%%:*}"
-	DB_PORT="${WORDPRESS_DB_HOST##*:}"
+DB_PASSWORD="$(read_secret "$MYSQL_PASSWORD_FILE")"
+ROOT_PASSWORD="$(read_secret "$MYSQL_ROOT_PASSWORD_FILE")"
+if [ -z "$DB_PASSWORD" ] || [ -z "$ROOT_PASSWORD" ]; then
+	echo "Database passwords must not be empty" >&2
+	exit 1
 fi
 
-for _ in $(seq 1 60); do
-	if mariadb-admin ping -h "$DB_HOST" -P "$DB_PORT" -u"$WORDPRESS_DB_USER" -p"$DB_PASSWORD" --silent >/dev/null 2>&1; then
-		break
-	fi
-	sleep 1
-done
+sql_escape() {
+	printf '%s' "$1" | sed "s/\\\\/\\\\\\\\/g; s/'/''/g"
+}
 
-cd /var/www/html
+DB_PASSWORD_SQL="$(sql_escape "$DB_PASSWORD")"
+ROOT_PASSWORD_SQL="$(sql_escape "$ROOT_PASSWORD")"
 
-if [ ! -f wp-config.php ]; then
-	wp config create \
-		--allow-root \
-		--dbname="$WORDPRESS_DB_NAME" \
-		--dbuser="$WORDPRESS_DB_USER" \
-		--dbpass="$DB_PASSWORD" \
-		--dbhost="$WORDPRESS_DB_HOST"
+mkdir -p /run/mysqld
+chown -R mysql:mysql /run/mysqld /var/lib/mysql
+
+if [ ! -d /var/lib/mysql/mysql ]; then
+	mariadb-install-db --user=mysql --datadir=/var/lib/mysql >/dev/null
 fi
 
-if ! wp core is-installed --allow-root >/dev/null 2>&1; then
-	wp core install \
-		--allow-root \
-		--url="$WP_DOMAIN" \
-		--title="$WP_TITLE" \
-		--admin_user="$WP_ADMIN_USER" \
-		--admin_password="$WP_ADMIN_PASSWORD" \
-		--admin_email="$WP_ADMIN_EMAIL" \
-		--skip-email
-fi
+INIT_FILE=/run/mysqld/init.sql
+cat > "$INIT_FILE" <<-SQL
+	ALTER USER 'root'@'localhost' IDENTIFIED BY '${ROOT_PASSWORD_SQL}';
+	CREATE DATABASE IF NOT EXISTS \`${MYSQL_DATABASE}\`;
+	CREATE USER IF NOT EXISTS '${MYSQL_USER}'@'%' IDENTIFIED BY '${DB_PASSWORD_SQL}';
+	ALTER USER '${MYSQL_USER}'@'%' IDENTIFIED BY '${DB_PASSWORD_SQL}';
+	GRANT ALL PRIVILEGES ON \`${MYSQL_DATABASE}\`.* TO '${MYSQL_USER}'@'%';
+	FLUSH PRIVILEGES;
+SQL
+chown mysql:mysql "$INIT_FILE"
+chmod 600 "$INIT_FILE"
 
-if ! wp user get "$WP_USER" --allow-root >/dev/null 2>&1; then
-	wp user create "$WP_USER" "$WP_USER_EMAIL" \
-		--allow-root \
-		--user_pass="$WP_USER_PASSWORD" \
-		--role=author
-fi
-
-exec php-fpm8.2 -F
+exec mysqld --user=mysql --console --init-file="$INIT_FILE"

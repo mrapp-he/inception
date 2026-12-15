@@ -2,6 +2,8 @@
 set -eu
 
 DOMAIN="${WP_DOMAIN:-localhost}"
+DOMAIN="${DOMAIN#https://}"
+DOMAIN="${DOMAIN#http://}"
 
 if [ ! -f /etc/nginx/ssl/inception.crt ] || [ ! -f /etc/nginx/ssl/inception.key ]; then
 	openssl req -x509 -nodes -days 365 -newkey rsa:2048 \

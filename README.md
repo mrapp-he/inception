@@ -24,8 +24,8 @@ Requirements:
 
 Before starting:
 
-1. Replace `USERNAME` in `srcs/.env` and the NGINX server name with the 42 login.
-2. Replace placeholder passwords in `secrets/db_password.txt`, `secrets/db_root_password.txt`, `secrets/wp_admin_password.txt`, and `secrets/wp_user_password.txt`.
+1. Use `mrapp-he` as the configured 42 login in `srcs/.env` and `srcs/requirements/nginx/conf/nginx.conf`.
+2. Keep the generated credential files under `secrets/` private and out of Git.
 
 Build and start the project:
 

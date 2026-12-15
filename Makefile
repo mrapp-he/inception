@@ -11,7 +11,7 @@
 # **************************************************************************** #
 
 COMPOSE = docker compose -f srcs/docker-compose.yml --env-file srcs/.env
-LOGIN ?= USERNAME
+LOGIN ?= mrapp-he
 export LOGIN
 DATA_PATH = /home/$(LOGIN)/data
 
@@ -28,7 +28,7 @@ clean: down
 	$(COMPOSE) down --rmi all --volumes --remove-orphans
 
 fclean: clean
-	@rm -rf $(DATA_PATH)
+	@sudo rm -rf $(DATA_PATH)
 
 re: fclean all
 
