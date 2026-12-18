@@ -20,9 +20,9 @@ if [ -z "${MYSQL_DB_PASSWORD_FILE:-}" ] || [ -z "${MYSQL_DB_ROOT_PASSWORD_FILE:-
 	exit 1
 fi
 
-case "${MYSQL_DB_DATABASE}${MYSQL_DB_USER}" in
+case "${MYSQL_DB_NAME}${MYSQL_DB_USER}" in
 	*[!A-Za-z0-9_]*)
-		echo "MYSQL_DB_DATABASE and MYSQL_DB_USER may contain only letters, numbers, and underscores" >&2
+		echo "MYSQL_DB_NAME and MYSQL_DB_USER may contain only letters, numbers, and underscores" >&2
 		exit 1
 		;;
 esac
