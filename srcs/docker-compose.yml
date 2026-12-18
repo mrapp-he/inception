@@ -6,10 +6,10 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD_FILE: /run/secrets/db_password
-      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      MYSQL_DB_NAME: ${MYSQL_DB_NAME}
+      MYSQL_DB_USER: ${MYSQL_DB_USER}
+      MYSQL_DB_PASSWORD_FILE: /run/secrets/db_password
+      MYSQL_DB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
     secrets:
       - db_password
       - db_root_password
@@ -30,10 +30,10 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      WORDPRESS_DB_HOST: mariadb:3306
-      WORDPRESS_DB_NAME: ${MYSQL_DATABASE}
-      WORDPRESS_DB_USER: ${MYSQL_USER}
-      WORDPRESS_DB_PASSWORD_FILE: /run/secrets/db_password
+      WP_DB_HOST: mariadb:3306
+      WP_DB_NAME: ${MYSQL_DB_NAME}
+      WP_DB_USER: ${MYSQL_DB_USER}
+      WP_DB_PASSWORD_FILE: /run/secrets/db_password
       WP_ADMIN_PASSWORD_FILE: /run/secrets/wp_admin_password
       WP_USER_PASSWORD_FILE: /run/secrets/wp_user_password
       WP_DOMAIN: ${WP_DOMAIN}

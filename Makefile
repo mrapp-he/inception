@@ -36,8 +36,8 @@ env:
 			"DOMAIN_NAME=$$domain" \
 			"WP_DOMAIN=https://$$domain" \
 			"WP_TITLE=Inception" \
-			"MYSQL_DATABASE=wordpress" \
-			"MYSQL_USER=wordpress" \
+			"MYSQL_DB_NAME=inception_wordpress" \
+			"MYSQL_DB_USER=wordpress" \
 			"WP_ADMIN_USER=siteowner" \
 			"WP_ADMIN_EMAIL=siteowner@$$domain" \
 			"WP_USER=editor" \

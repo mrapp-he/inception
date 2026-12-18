@@ -10,7 +10,7 @@ read_secret() {
 	tr -d '\r\n' < "$secret_file"
 }
 
-required_vars="WORDPRESS_DB_HOST WORDPRESS_DB_NAME WORDPRESS_DB_USER WORDPRESS_DB_PASSWORD_FILE WP_DOMAIN WP_TITLE WP_ADMIN_USER WP_ADMIN_EMAIL WP_USER WP_USER_EMAIL WP_ADMIN_PASSWORD_FILE WP_USER_PASSWORD_FILE"
+required_vars="WP_DB_HOST WP_DB_NAME WP_DB_USER WP_DB_PASSWORD_FILE WP_DOMAIN WP_TITLE WP_ADMIN_USER WP_ADMIN_EMAIL WP_USER WP_USER_EMAIL WP_ADMIN_PASSWORD_FILE WP_USER_PASSWORD_FILE"
 for var in $required_vars; do
 	eval "value=\${$var:-}"
 	if [ -z "$value" ]; then
@@ -19,19 +19,19 @@ for var in $required_vars; do
 	fi
 done
 
-DB_PASSWORD="$(read_secret "$WORDPRESS_DB_PASSWORD_FILE")"
+DB_PASSWORD="$(read_secret "$WP_DB_PASSWORD_FILE")"
 WP_ADMIN_PASSWORD="$(read_secret "$WP_ADMIN_PASSWORD_FILE")"
 WP_USER_PASSWORD="$(read_secret "$WP_USER_PASSWORD_FILE")"
 
-DB_HOST="$WORDPRESS_DB_HOST"
+DB_HOST="$WP_DB_HOST"
 DB_PORT="3306"
-if printf "%s" "$WORDPRESS_DB_HOST" | grep -q ':'; then
-	DB_HOST="${WORDPRESS_DB_HOST%%:*}"
-	DB_PORT="${WORDPRESS_DB_HOST##*:}"
+if printf "%s" "$WP_DB_HOST" | grep -q ':'; then
+	DB_HOST="${WP_DB_HOST%%:*}"
+	DB_PORT="${WP_DB_HOST##*:}"
 fi
 
 for _ in $(seq 1 60); do
-	if mariadb-admin ping -h "$DB_HOST" -P "$DB_PORT" -u"$WORDPRESS_DB_USER" -p"$DB_PASSWORD" --silent >/dev/null 2>&1; then
+	if mariadb-admin ping -h "$DB_HOST" -P "$DB_PORT" -u"$WP_DB_USER" -p"$DB_PASSWORD" --silent >/dev/null 2>&1; then
 		break
 	fi
 	sleep 1
@@ -42,10 +42,10 @@ cd /var/www/html
 if [ ! -f wp-config.php ]; then
 	wp config create \
 		--allow-root \
-		--dbname="$WORDPRESS_DB_NAME" \
-		--dbuser="$WORDPRESS_DB_USER" \
+		--dbname="$WP_DB_NAME" \
+		--dbuser="$WP_DB_USER" \
 		--dbpass="$DB_PASSWORD" \
-		--dbhost="$WORDPRESS_DB_HOST"
+		--dbhost="$WP_DB_HOST"
 fi
 
 if ! wp core is-installed --allow-root >/dev/null 2>&1; then

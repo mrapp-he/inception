@@ -22,8 +22,8 @@ Repository structure:
 | `DOMAIN_NAME` | `<login>.42.fr` |
 | `WP_DOMAIN` | `https://<login>.42.fr` |
 | `WP_TITLE` | `Inception` |
-| `MYSQL_DATABASE` | `wordpress` |
-| `MYSQL_USER` | `wordpress` |
+| `MYSQL_DB_NAME` | `inception_wordpress` |
+| `MYSQL_DB_USER` | `wordpress` |
 | `WP_ADMIN_USER` | `siteowner` |
 | `WP_ADMIN_EMAIL` | `siteowner@<login>.42.fr` |
 | `WP_USER` | `editor` |
