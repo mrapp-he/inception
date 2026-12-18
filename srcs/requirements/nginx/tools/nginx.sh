@@ -1,9 +1,12 @@
 #!/bin/sh
 set -eu
 
-DOMAIN="${WP_DOMAIN:-localhost}"
+DOMAIN="${DOMAIN_NAME:-${WP_DOMAIN:-localhost}}"
 DOMAIN="${DOMAIN#https://}"
 DOMAIN="${DOMAIN#http://}"
+
+sed "s|__DOMAIN_NAME__|${DOMAIN}|g" \
+	/etc/nginx/conf.d/default.conf.template > /etc/nginx/conf.d/default.conf
 
 if [ ! -f /etc/nginx/ssl/inception.crt ] || [ ! -f /etc/nginx/ssl/inception.key ]; then
 	openssl req -x509 -nodes -days 365 -newkey rsa:2048 \

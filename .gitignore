@@ -1,5 +1,5 @@
 # Docker environment variables
-/srcs/.env
+.env
 
 # Docker secrets
 /secrets/

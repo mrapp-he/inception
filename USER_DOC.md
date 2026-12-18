@@ -4,27 +4,31 @@
 
 The project provides three containers:
 
-- **NGINX:** HTTPS entry point on port 443 with TLSv1.2 or TLSv1.3.
-- **WordPress:** Website and administration application using PHP-FPM.
-- **MariaDB:** WordPress database service.
+- **NGINX:** HTTPS entry point on port 443 with TLSv1.2 or TLSv1.3. It is the only service exposed to the host.
+- **WordPress:** Website and administration application using PHP-FPM; it is not reachable directly from the host.
+- **MariaDB:** WordPress database service, reachable only through the private Docker network.
 
 ## Start and Stop
 
 From the repository root:
 
 ```bash
-make LOGIN=<42-login>
+make
+make stop
+make start
 make down
 ```
 
-Use `make re` to rebuild and restart the project after changing configuration or source files.
+`make` uses your Unix account name as the 42 login. On the first run it generates `srcs/.env` and the password files in `secrets/`, then builds and starts the containers. Later runs reuse those files and never overwrite your passwords. To regenerate `srcs/.env`, run `rm srcs/.env && make`.
+
+Use `make re` after changing configuration or source files, `make build` to only rebuild images, and `make run` to rebuild and restart. `make help` lists every target. `make fclean` deletes the data directory, `secrets/`, and `srcs/.env`; it needs `sudo` because the containers created some of those files as `www-data` and `mysql`.
 
 ## Access
 
 Open:
 
 ```text
-https://<42-login>.42.fr
+https://<login>.42.fr
 ```
 
 The domain must resolve to the IP address of the virtual machine. The TLS certificate is self-signed, so the browser may require a local security warning to be accepted.
@@ -32,34 +36,48 @@ The domain must resolve to the IP address of the virtual machine. The TLS certif
 The WordPress administration panel is available at:
 
 ```text
-https://<42-login>.42.fr/wp-admin
+https://<login>.42.fr/wp-admin
 ```
 
 ## Credentials
 
-The website administrator and database credentials are read from files in `secrets/`:
+The website administrator and database credentials are generated automatically the first time you run `make`:
 
-- `db_password.txt`: WordPress database user password.
-- `db_root_password.txt`: MariaDB root password.
-- `wp_admin_password.txt`: WordPress administrator password.
-- `wp_user_password.txt`: additional WordPress user password.
+- `secrets/db_password.txt`: WordPress database user password.
+- `secrets/db_root_password.txt`: MariaDB root password.
+- `secrets/wp_admin_password.txt`: WordPress administrator password.
+- `secrets/wp_user_password.txt`: additional WordPress user password.
 
-Non-sensitive usernames and domain settings are defined in `srcs/.env`. Credentials must not be added to Git or Dockerfiles.
+Usernames are stored in `srcs/.env`: `siteowner` for the administrator and `editor` for the additional user. The corresponding emails are `siteowner@<login>.42.fr` and `editor@<login>.42.fr`.
+
+To read a password, use for example:
+
+```bash
+cat secrets/wp_admin_password.txt
+```
+
+To regenerate a single password, delete its file and run `make` again. Missing or empty files are recreated; existing files are kept. Use `make fclean` only when you want to erase everything, including all passwords and the site data.
+
+The files are private (`600`) and never committed. Do not add credentials to Git or Dockerfiles.
 
 ## Status and Troubleshooting
 
 Check container status:
 
 ```bash
-docker compose -f srcs/docker-compose.yml ps
+make ps
 ```
 
 Inspect service logs:
 
 ```bash
-docker compose -f srcs/docker-compose.yml logs nginx
-docker compose -f srcs/docker-compose.yml logs wordpress
-docker compose -f srcs/docker-compose.yml logs mariadb
+make logs
 ```
 
-If WordPress is unavailable, verify that MariaDB is healthy, port 443 is listening, and the domain points to the virtual machine.
+Check that the generated files are present:
+
+```bash
+make check
+```
+
+If WordPress is unavailable, verify that MariaDB is healthy, port 443 is listening, and the domain points to the virtual machine. You can open a shell inside a container with `make xmariadb` or `make xwp`.
